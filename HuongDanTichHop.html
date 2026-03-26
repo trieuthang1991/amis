@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Huong dan tich hop AMIS API</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #333; line-height: 1.7; }
+        h1 { color: #1a73e8; border-bottom: 3px solid #1a73e8; padding-bottom: 10px; }
+        h2 { color: #0d47a1; margin-top: 30px; }
+        h3 { color: #1967d2; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: Consolas, monospace; font-size: 13px; }
+        pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+        pre code { background: none; padding: 0; color: inherit; }
+        .keyword { color: #569cd6; }
+        .string { color: #ce9178; }
+        .comment { color: #6a9955; }
+        .type { color: #4ec9b0; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        th, td { padding: 10px 14px; border: 1px solid #e0e0e0; text-align: left; font-size: 14px; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .note { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+        .warning { background: #fce8e6; border-left: 4px solid #d93025; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+    </style>
+</head>
+<body>
+
+<h1>Huong dan tich hop MISA AMIS Ke toan - Open API</h1>
+
+<h2>1. Tong quan</h2>
+<p>Thu vien <strong>AMis.Lib</strong> giup ket noi ung dung ASP.NET WebForms voi MISA AMIS Ke toan thong qua Open API. Ho tro:</p>
+<ul>
+    <li>Xac thuc va quan ly token tu dong (tu refresh khi het han)</li>
+    <li>Dong bo danh muc: Doi tuong (khach hang, NCC, nhan vien), Don vi to chuc</li>
+    <li>Tao yeu cau sinh chung tu ke toan</li>
+    <li>Debug voi raw JSON request/response</li>
+</ul>
+
+<h2>2. Yeu cau he thong</h2>
+<table>
+    <tr><th>Thanh phan</th><th>Yeu cau</th></tr>
+    <tr><td>.NET Framework</td><td>4.8 (hoac 4.5+)</td></tr>
+    <tr><td>Visual Studio</td><td>2019 tro len</td></tr>
+    <tr><td>NuGet Package</td><td>Newtonsoft.Json 13.0.3</td></tr>
+    <tr><td>AMIS</td><td>Tai khoan AMIS Ke toan co quyen tich hop API</td></tr>
+</table>
+
+<h2>3. Cai dat</h2>
+<h3>Buoc 1: Mo solution</h3>
+<p>Mo file <code>AMis.sln</code> bang Visual Studio.</p>
+
+<h3>Buoc 2: Restore NuGet</h3>
+<p>Click phai Solution &rarr; <strong>Restore NuGet Packages</strong> de tai Newtonsoft.Json.</p>
+
+<h3>Buoc 3: Cau hinh Web.config</h3>
+<p>Sua cac gia tri trong <code>appSettings</code>:</p>
+<pre><code>&lt;appSettings&gt;
+    &lt;add key="AMis:BaseUrl" value="https://actapp.misa.vn" /&gt;
+    &lt;add key="AMis:AppId" value="<span class="string">app_id_cua_ban</span>" /&gt;
+    &lt;add key="AMis:AccessCode" value="<span class="string">access_code_tu_AMIS</span>" /&gt;
+    &lt;add key="AMis:OrgCompanyCode" value="<span class="string">ma_doi_tac</span>" /&gt;
+&lt;/appSettings&gt;</code></pre>
+
+<div class="note">
+    <strong>Lay Access Code:</strong> Dang nhap AMIS Ke toan &rarr; Thiet lap &rarr; Tich hop &rarr; Sao chep Access Code
+</div>
+
+<h3>Buoc 4: Build va chay</h3>
+<p>Nhan <strong>F5</strong> de build va chay. Truy cap trang <code>Pages/Config.aspx</code> de test ket noi.</p>
+
+<h2>4. Su dung thu vien trong code</h2>
+
+<h3>4.1 Xac thuc</h3>
+<pre><code><span class="keyword">using</span> AMis.Lib;
+
+<span class="comment">// Tao client tu cau hinh Web.config</span>
+<span class="keyword">var</span> config = <span class="type">AmisConfig</span>.FromAppSettings();
+<span class="keyword">using</span> (<span class="keyword">var</span> client = <span class="keyword">new</span> <span class="type">AmisApiClient</span>(config))
+{
+    <span class="keyword">var</span> result = <span class="keyword">await</span> client.AuthenticateAsync();
+    <span class="keyword">if</span> (result.Success)
+    {
+        <span class="comment">// Token da duoc luu trong client</span>
+        <span class="comment">// client.CurrentToken.AccessToken</span>
+        <span class="comment">// Tu dong refresh khi het han</span>
+    }
+}</code></pre>
+
+<h3>4.2 Lay danh muc doi tuong</h3>
+<pre><code><span class="keyword">using</span> (<span class="keyword">var</span> client = <span class="keyword">new</span> <span class="type">AmisApiClient</span>(config))
+{
+    <span class="comment">// Lay 100 doi tuong dau tien</span>
+    <span class="keyword">var</span> result = <span class="keyword">await</span> client.GetAccountObjectsAsync(skip: 0, take: 100);
+
+    <span class="keyword">if</span> (result.Success)
+    {
+        <span class="keyword">foreach</span> (<span class="keyword">var</span> obj <span class="keyword">in</span> result.Data)
+        {
+            <span class="comment">// obj.AccountObjectCode</span>
+            <span class="comment">// obj.AccountObjectName</span>
+            <span class="comment">// obj.IsCustomer, obj.IsVendor, obj.IsEmployee</span>
+        }
+    }
+}</code></pre>
+
+<h3>4.3 Lay don vi to chuc</h3>
+<pre><code><span class="keyword">var</span> result = <span class="keyword">await</span> client.GetOrganizationUnitsAsync(skip: 0, take: 50);
+<span class="keyword">if</span> (result.Success)
+{
+    <span class="keyword">foreach</span> (<span class="keyword">var</span> unit <span class="keyword">in</span> result.Data)
+    {
+        <span class="comment">// unit.OrganizationUnitCode</span>
+        <span class="comment">// unit.OrganizationUnitName</span>
+    }
+}</code></pre>
+
+<h3>4.4 Luu doi tuong moi</h3>
+<pre><code><span class="keyword">var</span> request = <span class="keyword">new</span> <span class="type">SaveDictionaryRequest</span>
+{
+    DataType = (<span class="keyword">int</span>)<span class="type">DictionaryType</span>.AccountObject,
+    AppId = config.AppId,
+    Data = <span class="keyword">new</span> List&lt;<span class="type">AccountObject</span>&gt;
+    {
+        <span class="keyword">new</span> <span class="type">AccountObject</span>
+        {
+            AccountObjectCode = <span class="string">"KH001"</span>,
+            AccountObjectName = <span class="string">"Cong ty ABC"</span>,
+            AccountObjectType = 0, <span class="comment">// 0=To chuc, 1=Ca nhan</span>
+            IsCustomer = <span class="keyword">true</span>,
+            Email = <span class="string">"abc@company.com"</span>
+        }
+    }
+};
+<span class="keyword">var</span> result = <span class="keyword">await</span> client.SaveDictionaryAsync(request);</code></pre>
+
+<h3>4.5 Tao chung tu ke toan</h3>
+<pre><code><span class="keyword">var</span> request = <span class="keyword">new</span> <span class="type">SaveVoucherRequest</span>
+{
+    AppId = config.AppId,
+    BranchId = client.CurrentToken?.BranchId,
+    Data = <span class="keyword">new</span> <span class="type">VoucherData</span>
+    {
+        RefNo = <span class="string">"PC00001"</span>,
+        RefDate = DateTime.Today,
+        PostedDate = DateTime.Today,
+        TotalAmount = 1000000,
+        Description = <span class="string">"Thu tien ban hang"</span>,
+        CurrencyId = <span class="string">"VND"</span>,
+        ExchangeRate = 1,
+        RefDetail = <span class="keyword">new</span> List&lt;<span class="type">VoucherDetail</span>&gt;
+        {
+            <span class="keyword">new</span> <span class="type">VoucherDetail</span>
+            {
+                DebitAccount = <span class="string">"1111"</span>,
+                CreditAccount = <span class="string">"5111"</span>,
+                Amount = 1000000,
+                Description = <span class="string">"Thu tien ban hang"</span>
+            }
+        }
+    }
+};
+<span class="keyword">var</span> result = <span class="keyword">await</span> client.SaveVoucherAsync(request);</code></pre>
+
+<div class="warning">
+    <strong>Luu y:</strong> API hoat dong <strong>bat dong bo</strong> (asynchronous). Khi API tra ve Success = true, chi co nghia la yeu cau da duoc tiep nhan. Du lieu chinh xac chi duoc dam bao sau khi chung tu duoc xac nhan tren AMIS Ke toan.
+</div>
+
+<h2>5. Ma loi API</h2>
+<table>
+    <tr><th>ErrorCode</th><th>Mo ta</th><th>Cach xu ly</th></tr>
+    <tr><td><code>InvalidAppID</code></td><td>app_id khong dung</td><td>Kiem tra lai app_id</td></tr>
+    <tr><td><code>InvalidParam</code></td><td>Tham so khong hop le</td><td>Kiem tra request body</td></tr>
+    <tr><td><code>DBAmisNotConnectDBACT</code></td><td>Chua ket noi DB ke toan</td><td>Kiem tra cau hinh AMIS</td></tr>
+    <tr><td><code>AppIDDisconnect</code></td><td>App da bi ngat ket noi</td><td>Ket noi lai tren AMIS</td></tr>
+    <tr><td><code>Exception</code></td><td>Loi khong xac dinh</td><td>Lien he MISA ho tro</td></tr>
+</table>
+
+<h2>6. Cau truc API</h2>
+<table>
+    <tr><th>Chuc nang</th><th>Method</th><th>Endpoint</th></tr>
+    <tr><td>Xac thuc</td><td>POST</td><td><code>/api/oauth/actopen/connect</code></td></tr>
+    <tr><td>Lay danh muc</td><td>POST</td><td><code>/apir/sync/actopen/get_dictionary</code></td></tr>
+    <tr><td>Luu danh muc</td><td>POST</td><td><code>/apir/sync/actopen/save_dictionary</code></td></tr>
+    <tr><td>Tao chung tu</td><td>POST</td><td><code>/api/sync/actopen/save</code></td></tr>
+</table>
+
+<h2>7. Cau truc project</h2>
+<pre><code>AMis/
+├── AMis.sln                    <span class="comment"># Solution file</span>
+├── AMis.Lib/                   <span class="comment"># Thu vien (Class Library)</span>
+│   ├── AmisApiClient.cs        <span class="comment"># API Client chinh</span>
+│   ├── AmisConfig.cs           <span class="comment"># Quan ly cau hinh</span>
+│   └── Models/
+│       ├── AmisResponse.cs     <span class="comment"># Response chung</span>
+│       ├── AuthModels.cs       <span class="comment"># Model xac thuc</span>
+│       ├── DictionaryModels.cs <span class="comment"># Model danh muc</span>
+│       └── VoucherModels.cs    <span class="comment"># Model chung tu</span>
+├── AMis.Web/                   <span class="comment"># Web Application (WebForms)</span>
+│   ├── Web.config              <span class="comment"># Cau hinh</span>
+│   ├── Default.aspx            <span class="comment"># Trang chu</span>
+│   ├── Pages/
+│   │   ├── Config.aspx         <span class="comment"># Trang cau hinh + test ket noi</span>
+│   │   └── TestApi.aspx        <span class="comment"># Trang test tat ca API</span>
+│   └── Assets/css/style.css
+└── HuongDanTichHop.html        <span class="comment"># File nay</span></code></pre>
+
+<h2>8. Debug</h2>
+<p>Client luu lai raw JSON de debug:</p>
+<pre><code><span class="keyword">var</span> result = <span class="keyword">await</span> client.GetAccountObjectsAsync();
+<span class="comment">// Xem JSON request da gui</span>
+<span class="keyword">string</span> reqJson = client.LastRequestJson;
+<span class="comment">// Xem JSON response nhan duoc</span>
+<span class="keyword">string</span> resJson = client.LastResponseJson;
+<span class="comment">// HTTP status code</span>
+<span class="keyword">int</span> statusCode = client.LastStatusCode;</code></pre>
+
+</body>
+</html>
